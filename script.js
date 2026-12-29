@@ -1,332 +1,241 @@
-const html = document.documentElement;
-const themeButton = document.getElementById("themeToggle");
+/* MuliOS home page: theme toggle, screenshot plates, live GitHub data. */
 
-/* 
-   Theme
-*/
+const ORG = "MuliOS-dev";
+const REPO = "MuliOS-Arch";
+const TRACKED_REPOS = [
+  { name: "MuliOS-Arch", label: "MuliOS Arch" },
+  { name: "Mosaic", label: "Mosaic" },
+  { name: "update", label: "MuliOS Profiles" }
+];
+const API = "https://api.github.com";
+const REPO_URL = "https://github.com/" + ORG + "/" + REPO;
+const RELEASES_URL = REPO_URL + "/releases";
+const THEME_COLORS = { light: "#f3f4ef", dark: "#151920" };
 
-const savedTheme = localStorage.getItem("mulios-theme");
+/* Helpers ----------------------------------------------------------------- */
 
-if (savedTheme) {
-    html.setAttribute("data-theme", savedTheme);
-} else {
+const formatDate = value => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
 
-    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-
-    html.setAttribute(
-        "data-theme",
-        prefersDark ? "dark" : "light"
-    );
-
+function element(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
 }
 
-updateThemeIcon();
-
-themeButton.addEventListener("click", () => {
-
-    const current = html.getAttribute("data-theme");
-
-    const next = current === "dark"
-        ? "light"
-        : "dark";
-
-    html.setAttribute("data-theme", next);
-
-    localStorage.setItem("mulios-theme", next);
-
-    updateThemeIcon();
-
-});
-
-function updateThemeIcon(){
-
-    if(html.getAttribute("data-theme")==="dark"){
-
-        themeButton.textContent="☀";
-
-    }else{
-
-        themeButton.textContent="🌙";
-
-    }
-
+function arrow() {
+  const span = element("span", "", "↗");
+  span.setAttribute("aria-hidden", "true");
+  return span;
 }
 
-
-
-
-/* 
-   Scroll (tsais le fade là)
-*/
-
-const observer = new IntersectionObserver((entries)=>{
-
-    entries.forEach(entry=>{
-
-        if(entry.isIntersecting){
-
-            entry.target.style.opacity="1";
-
-            entry.target.style.transform="translateY(0px)";
-
-        }
-
-    });
-
-},{
-    threshold:.15
-});
-
-document.querySelectorAll(
-".about-card,.feature-card,.timeline-item,.community-box"
-).forEach(element=>{
-
-    element.style.opacity="0";
-
-    element.style.transform="translateY(40px)";
-
-    element.style.transition=".8s ease";
-
-    observer.observe(element);
-
-});
-
-/* 
-   Navbar 
-*/
-
-const navbar = document.querySelector(".navbar");
-
-window.addEventListener("scroll",()=>{
-
-    if(window.scrollY > 20){
-
-        navbar.style.transform="translateY(-2px)";
-
-        navbar.style.boxShadow="0 15px 45px rgba(0,0,0,.15)";
-
-    }
-
-    else{
-
-        navbar.style.transform="translateY(0px)";
-
-        navbar.style.boxShadow="";
-
-    }
-
-});
-
-/* 
-   Navigation
-*/
-
-const sections = document.querySelectorAll("section");
-
-const links = document.querySelectorAll(".nav-links a");
-
-window.addEventListener("scroll",()=>{
-
-    let current = "";
-
-    sections.forEach(section=>{
-
-        const top = section.offsetTop - 140;
-
-        if(window.scrollY >= top){
-
-            current = section.getAttribute("id");
-
-        }
-
-    });
-
-    links.forEach(link=>{
-
-        link.classList.remove("active");
-
-        if(link.getAttribute("href")==="#" + current){
-
-            link.classList.add("active");
-
-        }
-
-    });
-
-});
-
-/* Scroll */
-   
- 
-
-document.querySelectorAll('a[href^="#"]').forEach(anchor=>{
-
-    anchor.addEventListener("click",function(e){
-
-        e.preventDefault();
-
-        const target = document.querySelector(this.getAttribute("href"));
-
-        if(target){
-
-            target.scrollIntoView({
-
-                behavior:"smooth"
-
-            });
-
-        }
-
-    });
-
-});
-
-/* = */
-
-const glow = document.createElement("div");
-
-glow.style.position="fixed";
-
-glow.style.width="350px";
-
-glow.style.height="350px";
-
-glow.style.borderRadius="50%";
-
-glow.style.pointerEvents="none";
-
-glow.style.zIndex="-1";
-
-glow.style.background="radial-gradient(circle, rgba(134,188,65,.12), transparent 70%)";
-
-glow.style.transform="translate(-50%,-50%)";
-
-glow.style.transition="left .15s linear, top .15s linear";
-
-document.body.appendChild(glow);
-
-window.addEventListener("mousemove",(e)=>{
-
-    glow.style.left=e.clientX+"px";
-
-    glow.style.top=e.clientY+"px";
-
-});
-
-/* = */
-
-const stats = document.querySelectorAll(".hero-stats h2");
-
-stats.forEach(stat=>{
-
-    stat.addEventListener("mouseenter",()=>{
-
-        stat.style.transform="scale(1.08)";
-
-    });
-
-    stat.addEventListener("mouseleave",()=>{
-
-        stat.style.transform="scale(1)";
-
-    });
-
-});
-
-
-
-console.log("%cWelcome to MuliOS",
-"color:#86bc41;font-size:24px;font-weight:bold;");
-
-console.log(
-"Multi Usage Linux Interface"
-);
-
-console.log(
-"Currently under active development."
-);
-
-console.log(
-"%cMade by @nevsky-dev on GitHub, for MuliOS",
-"color:#3B82F6;font-size:10px;"
-);
-
-console.log(
-"%cCredits to MuliOS developpers, the GNU/Linux community, and everyone who supports and believes in us !",
-"color:#3B82F6;font-size:10px;"
-);
-
-console.log(
-"%cV1, V2 coming soon with implemented translation.",
-"color:#3B82F6;font-size:10px;"
-);
-
-const supportedLocales = ["en", "fr-FR", "nb-NB", "ru-RU", "sv-SE", "vi-VN"];
-const localeLabels = {
-    en: "🌐 English",
-    "fr-FR": "🌐 Français",
-    "nb-NB": "🌐 Norsk",
-    "ru-RU": "🌐 Русский",
-    "sv-SE": "🌐 Svenska",
-    "vi-VN": "🌐 Tiếng Việt"
-};
-
-const langToggle = document.querySelector(".lang-toggle");
-const langMenu = document.querySelector(".lang-menu");
-const langOptions = document.querySelectorAll(".lang-option");
-const langCurrent = document.querySelector(".lang-current");
-
-function getCurrentLocale() {
-    const segments = window.location.pathname.split("/").filter(Boolean);
-    const localeFromPath = segments.find(segment => supportedLocales.includes(segment));
-    if (localeFromPath) {
-        return localeFromPath;
-    }
-    if (window.location.pathname.includes("/fr-FR/")) return "fr-FR";
-    if (window.location.pathname.includes("/nb-NB/")) return "nb-NB";
-    if (window.location.pathname.includes("/ru-RU/")) return "ru-RU";
-    if (window.location.pathname.includes("/sv-SE/")) return "sv-SE";
-    if (window.location.pathname.includes("/vi-VN/")) return "vi-VN";
-    return "en";
+function noteWithLink(text, href, linkText) {
+  const note = element("p", "release-note", text + " ");
+  const link = element("a", "", linkText);
+  link.href = href;
+  note.append(link, ".");
+  return note;
 }
 
-function getTargetPath(locale) {
-    const currentPath = window.location.pathname;
-    const hasLocaleFolder = supportedLocales.some(localeName => currentPath.includes(`/${localeName}/`));
+async function github(path) {
+  const response = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
+  if (!response.ok) throw new Error("GitHub returned " + response.status);
+  return response.json();
+}
 
-    if (locale === "en") {
-        return hasLocaleFolder ? "../index.html" : "./index.html";
+/* Theme ------------------------------------------------------------------- */
+
+const root = document.documentElement;
+const themeButton = document.querySelector("#themeToggle");
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+function applyTheme(theme) {
+  root.dataset.theme = theme;
+  const next = theme === "dark" ? "light" : "dark";
+  if (themeButton) {
+    themeButton.setAttribute("aria-label", "Switch to " + next + " theme");
+    themeButton.title = "Switch to " + next + " theme";
+  }
+  if (themeMeta) themeMeta.content = THEME_COLORS[theme] || THEME_COLORS.light;
+}
+
+applyTheme(root.dataset.theme === "dark" ? "dark" : "light");
+
+if (themeButton) {
+  themeButton.addEventListener("click", () => {
+    const next = root.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    try { localStorage.setItem("mulios-theme", next); } catch (error) { /* storage can be blocked */ }
+  });
+}
+
+/* Screenshot plates ------------------------------------------------------- */
+
+const plateTabs = Array.from(document.querySelectorAll(".plate-tab"));
+const plateTitle = document.querySelector("#plateTitle");
+const plateNote = document.querySelector("#plateNote");
+
+function selectPlate(index, animate) {
+  plateTabs.forEach((tab, tabIndex) => {
+    const selected = tabIndex === index;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    const panel = document.getElementById(tab.getAttribute("aria-controls"));
+    if (!panel) return;
+    panel.hidden = !selected;
+    panel.classList.remove("is-entering");
+    if (selected && animate) {
+      void panel.offsetWidth; /* restart the fade when switching plates */
+      panel.classList.add("is-entering");
+    }
+  });
+  const panel = document.getElementById(plateTabs[index].getAttribute("aria-controls"));
+  if (panel && plateTitle && plateNote) {
+    plateTitle.textContent = panel.dataset.title || "";
+    plateNote.textContent = panel.dataset.note || "";
+  }
+}
+
+plateTabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectPlate(index, true));
+  tab.addEventListener("keydown", event => {
+    const last = plateTabs.length - 1;
+    let next = null;
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = index === last ? 0 : index + 1;
+    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = index === 0 ? last : index - 1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = last;
+    if (next === null) return;
+    event.preventDefault();
+    selectPlate(next, true);
+    plateTabs[next].focus();
+  });
+});
+
+if (plateTabs.length) selectPlate(0, false);
+
+/* Latest release and release history -------------------------------------- */
+
+async function loadReleases() {
+  const panel = document.querySelector("#latestRelease");
+  const list = document.querySelector("#releaseList");
+  if (!panel || !list) return;
+
+  try {
+    const releases = await github("/repos/" + ORG + "/" + REPO + "/releases?per_page=12");
+    const stable = releases.find(release => !release.draft && !release.prerelease);
+    const recent = releases.filter(release => !release.draft).slice(0, 5);
+    if (!stable) throw new Error("No stable release found");
+
+    const asset = stable.assets?.find(item => item.name.endsWith(".iso"));
+
+    const live = element("p", "release-live");
+    live.append(element("span", "status-dot"), document.createTextNode("Latest stable release on GitHub"));
+
+    const facts = element("dl", "release-facts");
+    const published = element("div");
+    published.append(element("dt", "", "Published"), element("dd", "", formatDate(stable.published_at)));
+    facts.append(published);
+    if (asset) {
+      const size = element("div");
+      size.append(element("dt", "", "ISO size"), element("dd", "", (asset.size / 1e9).toFixed(2) + " GB"));
+      facts.append(size);
     }
 
-    return hasLocaleFolder ? `../${locale}/index.html` : `./${locale}/index.html`;
-}
-
-function setActiveLanguage() {
-    const currentLocale = getCurrentLocale();
-    if (langCurrent) {
-        langCurrent.textContent = localeLabels[currentLocale] || localeLabels.en;
+    const actions = element("div", "release-actions");
+    if (asset) {
+      const download = element("a", "btn btn-ink", "Download ISO");
+      download.href = asset.browser_download_url;
+      actions.append(download);
     }
-    langOptions.forEach(option => {
-        option.classList.toggle("active", option.dataset.locale === currentLocale);
+    const notes = element("a", "btn btn-outline-ink", "Release notes");
+    notes.href = stable.html_url;
+    actions.append(notes);
+
+    panel.replaceChildren(live, element("h3", "release-version", stable.name || stable.tag_name), facts, actions);
+    panel.setAttribute("aria-busy", "false");
+
+    list.replaceChildren();
+    recent.forEach(release => {
+      const row = element("a", "release-row");
+      row.href = release.html_url;
+      row.append(element("span", "release-row-name", release.name || release.tag_name));
+
+      const meta = element("span", "release-row-meta");
+      const time = element("time", "", formatDate(release.published_at));
+      if (release.published_at) time.dateTime = release.published_at;
+      meta.append(time);
+      row.append(meta);
+
+      const go = element("span", "release-row-go");
+      go.append("View ", arrow());
+      row.append(go);
+
+      const item = element("li");
+      item.append(row);
+      list.append(item);
     });
+    if (!recent.length) list.append(element("li", "release-note", "No published releases yet."));
+  } catch (error) {
+    panel.replaceChildren(noteWithLink("Could not load the latest release from GitHub.", RELEASES_URL, "Open the releases page"));
+    panel.setAttribute("aria-busy", "false");
+    const item = element("li");
+    item.append(noteWithLink("Release history is on GitHub.", RELEASES_URL, "See all releases"));
+    list.replaceChildren(item);
+  }
 }
 
-if (langToggle && langMenu) {
-    langToggle.addEventListener("click", () => {
-        document.querySelector(".language-switcher")?.classList.toggle("open");
-    });
+/* Recent commits ---------------------------------------------------------- */
 
-    document.addEventListener("click", (event) => {
-        if (!event.target.closest(".language-switcher")) {
-            document.querySelector(".language-switcher")?.classList.remove("open");
-        }
-    });
+const commitDate = commit => new Date(commit.commit.committer?.date || commit.commit.author?.date);
 
-    langOptions.forEach(option => {
-        option.addEventListener("click", () => {
-            window.location.assign(getTargetPath(option.dataset.locale));
-        });
-    });
+function commitRow({ repo, commit }) {
+  const item = element("li", "commit");
+  item.append(element("span", "commit-repo", repo.label));
+
+  const message = element("span", "commit-message", String(commit.commit.message).split("\n")[0]);
+  message.title = commit.commit.message;
+  item.append(message);
+
+  const meta = element("div", "commit-meta");
+  meta.append(element("span", "", formatDate(commitDate(commit))));
+  const link = element("a", "commit-sha", commit.sha.slice(0, 7));
+  link.href = commit.html_url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  meta.append(link);
+  item.append(meta);
+
+  return item;
 }
 
-setActiveLanguage();
+async function loadCommits() {
+  const container = document.querySelector("#commitList");
+  if (!container) return;
+
+  try {
+    const results = await Promise.allSettled(TRACKED_REPOS.map(async repo => {
+      const commits = await github("/repos/" + ORG + "/" + repo.name + "/commits?per_page=5");
+      return commits.map(commit => ({ repo, commit }));
+    }));
+    const commits = results.flatMap(result => (result.status === "fulfilled" ? result.value : []));
+    commits.sort((a, b) => commitDate(b.commit) - commitDate(a.commit));
+    if (!commits.length) throw new Error("No public commits returned");
+    container.replaceChildren(...commits.slice(0, 12).map(commitRow));
+  } catch (error) {
+    const item = element("li", "list-note");
+    item.append("Could not load recent commits from GitHub. ");
+    const link = element("a", "", "Browse the repositories");
+    link.href = "https://github.com/orgs/" + ORG + "/repositories";
+    item.append(link, ".");
+    container.replaceChildren(item);
+  }
+}
+
+/* Start ------------------------------------------------------------------- */
+
+const yearNode = document.querySelector("#year");
+if (yearNode) yearNode.textContent = new Date().getFullYear();
+
+loadReleases();
+loadCommits();
