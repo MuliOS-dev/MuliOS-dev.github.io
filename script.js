@@ -1,113 +1,332 @@
-const ORG = "MuliOS-dev";
-const TRACKED_REPOS = [
-  { name: "MuliOS-Arch", label: "MuliOS Arch", url: "https://github.com/MuliOS-dev/MuliOS-Arch" },
-  { name: "Mosaic", label: "Mosaic", url: "https://github.com/MuliOS-dev/Mosaic" },
-  { name: "update", label: "MuliOS Profiles", url: "https://github.com/MuliOS-dev/update" }
-];
-const API = "https://api.github.com";
+const html = document.documentElement;
+const themeButton = document.getElementById("themeToggle");
 
-const formatDate = value => new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date(value));
-const escapeText = value => String(value ?? "");
-const element = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
-async function github(path) {
-  const response = await fetch(API + path, { headers: { Accept: "application/vnd.github+json" } });
-  if (!response.ok) throw new Error("GitHub returned " + response.status);
-  return response.json();
-}
+/* 
+   Theme
+*/
 
-async function loadReleases() {
-  const panel = document.querySelector("#latestRelease");
-  const list = document.querySelector("#releaseList");
-  try {
-    const releases = await github("/repos/" + ORG + "/MuliOS-Arch/releases?per_page=12");
-    const stable = releases.find(release => !release.draft && !release.prerelease);
-    const latest = releases.filter(release => !release.draft).slice(0, 5);
-    if (!stable) throw new Error("No stable release found");
-
-    const asset = stable.assets?.find(item => item.name.endsWith(".iso"));
-    panel.replaceChildren();
-    const top = element("div", "panel-top");
-    top.append(element("span", "panel-label", "LATEST STABLE"));
-    top.append(element("span", "live-label", "● LIVE FROM GITHUB"));
-    const version = element("h3", "release-version", stable.name || stable.tag_name);
-    const details = element("div", "release-details");
-    details.append(element("span", "", "Published " + formatDate(stable.published_at)));
-    if (asset) details.append(element("span", "", (asset.size / 1e9).toFixed(2) + " GB ISO"));
-    const actions = element("div", "release-actions");
-    if (asset) {
-      const download = element("a", "", "Download ISO ↗");
-      download.href = asset.browser_download_url;
-      actions.append(download);
-    }
-    const notes = element("a", "secondary", "Release notes ↗");
-    notes.href = stable.html_url;
-    actions.append(notes);
-    panel.append(top, version, details, actions);
-
-    list.replaceChildren();
-    latest.forEach(release => {
-      const row = element("div", "release-item");
-      row.append(element("strong", "", release.name || release.tag_name));
-      row.append(element("span", "", (release.prerelease ? "Canary" : "Stable") + " · " + formatDate(release.published_at)));
-      const link = element("a", "", "View ↗");
-      link.href = release.html_url;
-      row.append(link);
-      list.append(row);
-    });
-    if (!latest.length) list.append(element("p", "muted", "No published releases yet."));
-  } catch (error) {
-    panel.replaceChildren(element("p", "muted", "Release information is temporarily unavailable."));
-    list.replaceChildren(element("p", "muted", "Visit the MuliOS-Arch releases page for the latest builds."));
-  }
-}
-
-async function loadCommits() {
-  const container = document.querySelector("#commitList");
-  try {
-    const results = await Promise.allSettled(TRACKED_REPOS.map(async repo => {
-      const commits = await github("/repos/" + ORG + "/" + repo.name + "/commits?per_page=5");
-      return commits.map(commit => ({ repo, commit }));
-    }));
-    const commits = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
-    commits.sort((a, b) => new Date(b.commit.committer?.date || b.commit.author?.date) - new Date(a.commit.committer?.date || a.commit.author?.date));
-    container.replaceChildren();
-    commits.slice(0, 12).forEach(({ repo, commit }) => {
-      const row = element("article", "commit-item");
-      row.append(element("span", "repo-label", repo.label));
-      const message = element("span", "commit-message", escapeText(commit.commit.message.split("\n")[0]));
-      message.title = commit.commit.message;
-      row.append(message);
-      const meta = element("div", "commit-meta");
-      meta.append(element("span", "", formatDate(commit.commit.committer?.date || commit.commit.author?.date)));
-      const link = element("a", "", commit.sha.slice(0, 7));
-      link.href = commit.html_url;
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      meta.append(link);
-      row.append(meta);
-      container.append(row);
-    });
-    if (!commits.length) throw new Error("No public commits returned");
-  } catch (error) {
-    container.replaceChildren(element("p", "muted", "Recent activity is temporarily unavailable. Browse the repositories on GitHub."));
-  }
-}
-
-const root = document.documentElement;
-const themeButton = document.querySelector("#themeToggle");
 const savedTheme = localStorage.getItem("mulios-theme");
-if (savedTheme === "dark") root.dataset.theme = "dark";
-themeButton.textContent = root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+
+if (savedTheme) {
+    html.setAttribute("data-theme", savedTheme);
+} else {
+
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+    html.setAttribute(
+        "data-theme",
+        prefersDark ? "dark" : "light"
+    );
+
+}
+
+updateThemeIcon();
+
 themeButton.addEventListener("click", () => {
-  root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
-  localStorage.setItem("mulios-theme", root.dataset.theme);
-  themeButton.textContent = root.dataset.theme === "dark" ? "Light mode" : "Dark mode";
+
+    const current = html.getAttribute("data-theme");
+
+    const next = current === "dark"
+        ? "light"
+        : "dark";
+
+    html.setAttribute("data-theme", next);
+
+    localStorage.setItem("mulios-theme", next);
+
+    updateThemeIcon();
+
 });
-document.querySelector("#year").textContent = new Date().getFullYear();
-loadReleases();
-loadCommits();
+
+function updateThemeIcon(){
+
+    if(html.getAttribute("data-theme")==="dark"){
+
+        themeButton.textContent="☀";
+
+    }else{
+
+        themeButton.textContent="🌙";
+
+    }
+
+}
+
+
+
+
+/* 
+   Scroll (tsais le fade là)
+*/
+
+const observer = new IntersectionObserver((entries)=>{
+
+    entries.forEach(entry=>{
+
+        if(entry.isIntersecting){
+
+            entry.target.style.opacity="1";
+
+            entry.target.style.transform="translateY(0px)";
+
+        }
+
+    });
+
+},{
+    threshold:.15
+});
+
+document.querySelectorAll(
+".about-card,.feature-card,.timeline-item,.community-box"
+).forEach(element=>{
+
+    element.style.opacity="0";
+
+    element.style.transform="translateY(40px)";
+
+    element.style.transition=".8s ease";
+
+    observer.observe(element);
+
+});
+
+/* 
+   Navbar 
+*/
+
+const navbar = document.querySelector(".navbar");
+
+window.addEventListener("scroll",()=>{
+
+    if(window.scrollY > 20){
+
+        navbar.style.transform="translateY(-2px)";
+
+        navbar.style.boxShadow="0 15px 45px rgba(0,0,0,.15)";
+
+    }
+
+    else{
+
+        navbar.style.transform="translateY(0px)";
+
+        navbar.style.boxShadow="";
+
+    }
+
+});
+
+/* 
+   Navigation
+*/
+
+const sections = document.querySelectorAll("section");
+
+const links = document.querySelectorAll(".nav-links a");
+
+window.addEventListener("scroll",()=>{
+
+    let current = "";
+
+    sections.forEach(section=>{
+
+        const top = section.offsetTop - 140;
+
+        if(window.scrollY >= top){
+
+            current = section.getAttribute("id");
+
+        }
+
+    });
+
+    links.forEach(link=>{
+
+        link.classList.remove("active");
+
+        if(link.getAttribute("href")==="#" + current){
+
+            link.classList.add("active");
+
+        }
+
+    });
+
+});
+
+/* Scroll */
+   
+ 
+
+document.querySelectorAll('a[href^="#"]').forEach(anchor=>{
+
+    anchor.addEventListener("click",function(e){
+
+        e.preventDefault();
+
+        const target = document.querySelector(this.getAttribute("href"));
+
+        if(target){
+
+            target.scrollIntoView({
+
+                behavior:"smooth"
+
+            });
+
+        }
+
+    });
+
+});
+
+/* = */
+
+const glow = document.createElement("div");
+
+glow.style.position="fixed";
+
+glow.style.width="350px";
+
+glow.style.height="350px";
+
+glow.style.borderRadius="50%";
+
+glow.style.pointerEvents="none";
+
+glow.style.zIndex="-1";
+
+glow.style.background="radial-gradient(circle, rgba(134,188,65,.12), transparent 70%)";
+
+glow.style.transform="translate(-50%,-50%)";
+
+glow.style.transition="left .15s linear, top .15s linear";
+
+document.body.appendChild(glow);
+
+window.addEventListener("mousemove",(e)=>{
+
+    glow.style.left=e.clientX+"px";
+
+    glow.style.top=e.clientY+"px";
+
+});
+
+/* = */
+
+const stats = document.querySelectorAll(".hero-stats h2");
+
+stats.forEach(stat=>{
+
+    stat.addEventListener("mouseenter",()=>{
+
+        stat.style.transform="scale(1.08)";
+
+    });
+
+    stat.addEventListener("mouseleave",()=>{
+
+        stat.style.transform="scale(1)";
+
+    });
+
+});
+
+
+
+console.log("%cWelcome to MuliOS",
+"color:#86bc41;font-size:24px;font-weight:bold;");
+
+console.log(
+"Multi Usage Linux Interface"
+);
+
+console.log(
+"Currently under active development."
+);
+
+console.log(
+"%cMade by @nevsky-dev on GitHub, for MuliOS",
+"color:#3B82F6;font-size:10px;"
+);
+
+console.log(
+"%cCredits to MuliOS developpers, the GNU/Linux community, and everyone who supports and believes in us !",
+"color:#3B82F6;font-size:10px;"
+);
+
+console.log(
+"%cV1, V2 coming soon with implemented translation.",
+"color:#3B82F6;font-size:10px;"
+);
+
+const supportedLocales = ["en", "fr-FR", "nb-NB", "ru-RU", "sv-SE", "vi-VN"];
+const localeLabels = {
+    en: "🌐 English",
+    "fr-FR": "🌐 Français",
+    "nb-NB": "🌐 Norsk",
+    "ru-RU": "🌐 Русский",
+    "sv-SE": "🌐 Svenska",
+    "vi-VN": "🌐 Tiếng Việt"
+};
+
+const langToggle = document.querySelector(".lang-toggle");
+const langMenu = document.querySelector(".lang-menu");
+const langOptions = document.querySelectorAll(".lang-option");
+const langCurrent = document.querySelector(".lang-current");
+
+function getCurrentLocale() {
+    const segments = window.location.pathname.split("/").filter(Boolean);
+    const localeFromPath = segments.find(segment => supportedLocales.includes(segment));
+    if (localeFromPath) {
+        return localeFromPath;
+    }
+    if (window.location.pathname.includes("/fr-FR/")) return "fr-FR";
+    if (window.location.pathname.includes("/nb-NB/")) return "nb-NB";
+    if (window.location.pathname.includes("/ru-RU/")) return "ru-RU";
+    if (window.location.pathname.includes("/sv-SE/")) return "sv-SE";
+    if (window.location.pathname.includes("/vi-VN/")) return "vi-VN";
+    return "en";
+}
+
+function getTargetPath(locale) {
+    const currentPath = window.location.pathname;
+    const hasLocaleFolder = supportedLocales.some(localeName => currentPath.includes(`/${localeName}/`));
+
+    if (locale === "en") {
+        return hasLocaleFolder ? "../index.html" : "./index.html";
+    }
+
+    return hasLocaleFolder ? `../${locale}/index.html` : `./${locale}/index.html`;
+}
+
+function setActiveLanguage() {
+    const currentLocale = getCurrentLocale();
+    if (langCurrent) {
+        langCurrent.textContent = localeLabels[currentLocale] || localeLabels.en;
+    }
+    langOptions.forEach(option => {
+        option.classList.toggle("active", option.dataset.locale === currentLocale);
+    });
+}
+
+if (langToggle && langMenu) {
+    langToggle.addEventListener("click", () => {
+        document.querySelector(".language-switcher")?.classList.toggle("open");
+    });
+
+    document.addEventListener("click", (event) => {
+        if (!event.target.closest(".language-switcher")) {
+            document.querySelector(".language-switcher")?.classList.remove("open");
+        }
+    });
+
+    langOptions.forEach(option => {
+        option.addEventListener("click", () => {
+            window.location.assign(getTargetPath(option.dataset.locale));
+        });
+    });
+}
+
+setActiveLanguage();
